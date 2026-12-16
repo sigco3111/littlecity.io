@@ -1,0 +1,41 @@
+name: Little City Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - STATIC-EDITION.patch
+      - .github/workflows/little-city-pages.yml
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: little-city-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'sigco3111/littlecity.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: git apply --check STATIC-EDITION.patch && git apply STATIC-EDITION.patch
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node tools/build-static.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment
