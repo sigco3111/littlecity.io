@@ -1,0 +1,316 @@
+diff --git a/index.html b/index.html
+index a51faef..400a8e8 100644
+--- a/index.html
++++ b/index.html
+@@ -55,7 +55,7 @@
+       .lc-loading path { stroke-dasharray: 1 2; stroke-dashoffset: 0; animation: lc-draw 0.45s ease-out backwards; animation-delay: calc(var(--i) * 0.2s); }
+       .lc-loading-line { margin: 0; font: 600 14px/1.2 ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Nunito', 'Varela Round', system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0.02em; opacity: 0.75; padding: 0 16px; text-align: center; }
+       :lang(zh) .lc-loading-line { font-family: ui-rounded, 'SF Pro Rounded', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; }
+-      :lang(ko) .lc-loading-line { font-family: ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif; word-break: keep-all; }
++      :lang(ko) .lc-loading-line { font-family: ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans KR Variable', system-ui, sans-serif; word-break: keep-all; }
+       @keyframes lc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+       .lc-loading[data-state="failed"] path { animation: none; }
+       @media (prefers-reduced-motion: reduce) { .lc-loading path { animation: none; } .lc-loading { transition: none; } }
+@@ -103,13 +103,15 @@
+         };
+         var tags = [];
+         try { tags.push(new URLSearchParams(location.search).get('lang') || '', localStorage.getItem('little-city.lang') || ''); } catch (e) {}
+-        tags = tags.concat(navigator.languages || [navigator.language || ''], location.pathname.split('/')[1] || '');
++        var staticEdition = '%MODE%' === 'static';
++        if (!staticEdition) tags = tags.concat(navigator.languages || [navigator.language || '']);
++        tags.push(location.pathname.slice('%BASE_URL%'.length).split('/')[0] || '');
+         for (var i = 0; i < tags.length; i++) {
+           var base = String(tags[i]).toLowerCase().split(/[-_]/)[0];
+           if (base === 'en') return null;
+           if (words[base]) return words[base];
+         }
+-        return null;
++        return staticEdition ? words.ko : null;
+       })();
+       if (lcWords) {
+         document.querySelector('.lc-loading-line').textContent = lcWords[0];
+diff --git a/package-lock.json b/package-lock.json
+index 14f1ff4..82cdfa4 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -9,6 +9,7 @@
+       "version": "0.0.0",
+       "license": "MIT",
+       "dependencies": {
++        "@fontsource-variable/noto-sans-kr": "5.3.2",
+         "posthog-js": "1.453.2",
+         "three": "^0.187.0"
+       },
+@@ -220,6 +221,15 @@
+         "node": "^20.19.0 || ^22.13.0 || >=24"
+       }
+     },
++    "node_modules/@fontsource-variable/noto-sans-kr": {
++      "version": "5.3.2",
++      "resolved": "https://registry.npmjs.org/@fontsource-variable/noto-sans-kr/-/noto-sans-kr-5.3.2.tgz",
++      "integrity": "sha512-WdxYhoZ76gVkTyqsRN+9nC+IkfVbeTRmg0lLkm+e7WW4h4bs2wKlRYb8nbbQqKCe+MMwQcYvNgI2vT7lVEsDcw==",
++      "license": "OFL-1.1",
++      "funding": {
++        "url": "https://github.com/sponsors/ayuhito"
++      }
++    },
+     "node_modules/@humanfs/core": {
+       "version": "0.19.2",
+       "resolved": "https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz",
+diff --git a/package.json b/package.json
+index e4638fb..621bc42 100644
+--- a/package.json
++++ b/package.json
+@@ -33,6 +33,7 @@
+     "forum:fake": "node tools/forum-fake.mjs"
+   },
+   "dependencies": {
++    "@fontsource-variable/noto-sans-kr": "5.3.2",
+     "posthog-js": "1.453.2",
+     "three": "^0.187.0"
+   },
+diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
+index d219d71..94fc71f 100644
+--- a/public/manifest.webmanifest
++++ b/public/manifest.webmanifest
+@@ -1,18 +1,20 @@
+ {
+   "name": "Little City",
+   "short_name": "Little City",
+-  "description": "A hand-drawn town diorama builder. Place a few blocks, watch them turn into a town, then watch it come to life.",
+-  "start_url": "/",
+-  "scope": "/",
++  "description": "손그림 마을 건설 게임. 브라우저에서 블록을 놓고 마을을 지어요.",
++  "start_url": "./",
++  "id": "./",
++  "lang": "ko",
++  "scope": "./",
+   "display": "fullscreen",
+   "orientation": "any",
+   "background_color": "#f2ede3",
+   "theme_color": "#f2ede3",
+   "categories": ["games", "entertainment"],
+   "icons": [
+-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
++    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
++    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
++    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
++    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+   ]
+ }
+diff --git a/src/app/main.ts b/src/app/main.ts
+index 00305e2..ceaa50a 100644
+--- a/src/app/main.ts
++++ b/src/app/main.ts
+@@ -80,8 +80,15 @@ const townOf = (world: World): GameStart => ({ world, terrain: terrainOf(world)
+ const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.random() * 0x7fffffff)) | 0;
+ 
+ // ── which language (src/i18n) ────────────────────────────────────────────
+-// Before anything says a word: ?lang= (a preview), the player's choice in the menu, the browser's languages.
+-await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
++// Korean first, with opt-in language choices and translated share-link addresses.
++const gamePath = '/' + location.pathname.slice(import.meta.env.BASE_URL.length);
++const staticEdition = import.meta.env.VITE_STATIC_EDITION === '1';
++await loadLanguage(pickLang({
++  param: new URLSearchParams(location.search).get('lang'),
++  chosen: storage()?.getItem(LANG_KEY),
++  browser: staticEdition ? [] : navigator.languages ?? [navigator.language],
++  path: staticEdition && (gamePath === '/' || gamePath === '/index.html') ? '/ko/' : gamePath,
++}));
+ // The festival the winter brings follows the language: the Spring Festival for Chinese speakers.
+ setFestivalStyle(festivalStyleFor(currentLang()));
+ // The tab's name in the player's language (a link shared in another opens with that language's title).
+@@ -474,7 +481,7 @@ ui = createInterface({
+   },
+   renderNow: render,
+   homeCamera,
+-  forum: {
++  forum: staticEdition ? undefined : {
+     town() {
+       let code = '';
+       try {
+@@ -593,7 +600,7 @@ if (postParam !== null) {
+   const url = new URL(location.href);
+   url.searchParams.delete('post');
+   history.replaceState(null, '', url.pathname + url.search + url.hash);
+-  if (postParam && !scn) ui.forum?.visitLink(postParam);
++  if (!staticEdition && postParam && !scn) ui.forum?.visitLink(postParam);
+ }
+ 
+ window.addEventListener('pagehide', () => autosave.flush());
+diff --git a/src/i18n/index.ts b/src/i18n/index.ts
+index 50ea0ee..0c37986 100644
+--- a/src/i18n/index.ts
++++ b/src/i18n/index.ts
+@@ -73,12 +73,13 @@ export function pickLang(opts: { param?: string | null; chosen?: string | null;
+ /** The language an address is in: /ja/… is Japanese; / and anything else, none. */
+ export function pathLang(path: string): Lang | null {
+   const first = path.split('/')[1] ?? '';
+-  return first !== 'en' && isLang(first) ? first : null;
++  return (first !== 'en' || import.meta.env.VITE_STATIC_EDITION === '1') && isLang(first) ? first : null;
+ }
+ 
+-/** Where a language's pages live: '/' for English, '/ja/' for Japanese. */
++/** This edition serves Korean at the root. Other languages keep their own paths. */
+ export function langPath(l: Lang): string {
+-  return l === 'en' ? '/' : `/${l}/`;
++  const defaultLang = import.meta.env.VITE_STATIC_EDITION === '1' ? 'ko' : 'en';
++  return l === defaultLang ? '/' : `/${l}/`;
+ }
+ 
+ const tables = import.meta.glob<Table>('./locales/*.json', { import: 'default' });
+diff --git a/src/ui/files.ts b/src/ui/files.ts
+index ebd71c1..6c8721b 100644
+--- a/src/ui/files.ts
++++ b/src/ui/files.ts
+@@ -20,7 +20,7 @@ export const TOWN_FILE_NAME = 'my-town.littlecity';
+  * (/ja/), so the link's preview card is in their language (tools/seo writes those pages); whoever opens it
+  * still plays in their own.
+  */
+-export function shareLink(world: World, base: string = location.origin + langPath(currentLang())): string | null {
++export function shareLink(world: World, base: string = new URL(langPath(currentLang()).slice(1), location.origin + import.meta.env.BASE_URL).href): string | null {
+   const code = encodeTown(world);
+   return code.length > LINK_LIMIT ? null : `${base}${LINK_PREFIX}${code}`;
+ }
+diff --git a/src/ui/forum-button.ts b/src/ui/forum-button.ts
+index fff6cb7..3913e96 100644
+--- a/src/ui/forum-button.ts
++++ b/src/ui/forum-button.ts
+@@ -31,7 +31,7 @@ function devForum(): string {
+ }
+ 
+ /** The forum server's address, without a trailing slash; '' when there is no forum in this build. */
+-export const FORUM_URL = (((import.meta.env.VITE_FORUM_URL as string | undefined) ?? '').trim() || (devForum() === 'preview' ? '' : devForum())).trim().replace(/\/+$/, '');
++export const FORUM_URL = import.meta.env.VITE_STATIC_EDITION === '1' ? '' : (((import.meta.env.VITE_FORUM_URL as string | undefined) ?? '').trim() || (devForum() === 'preview' ? '' : devForum())).trim().replace(/\/+$/, '');
+ 
+ /**
+  * The dev preview (yaoderek.github.io/littlecity-dev, tools/publish-dev.sh: built under /littlecity-dev/ with no
+@@ -40,7 +40,7 @@ export const FORUM_URL = (((import.meta.env.VITE_FORUM_URL as string | undefined
+  * button says "Post (preview: not sent)" and nothing is sent; Global Village says it cannot be reached.
+  */
+ export const PREVIEW_POST =
+-  !FORUM_URL && (/\/littlecity-dev\//.test((import.meta.env.BASE_URL as string | undefined) ?? '') || (import.meta.env.VITE_DEV_PREVIEW as string | undefined) === '1' || devForum() === 'preview');
++  import.meta.env.VITE_STATIC_EDITION !== '1' && !FORUM_URL && (/\/littlecity-dev\//.test((import.meta.env.BASE_URL as string | undefined) ?? '') || (import.meta.env.VITE_DEV_PREVIEW as string | undefined) === '1' || devForum() === 'preview');
+ 
+ /** Who the player is on the forum (design, "Who a player is"): its own localStorage key, never part of a town. */
+ export const FORUM_KEY = 'lc:forum';
+diff --git a/src/ui/ui.css b/src/ui/ui.css
+index 316b51d..80c3513 100644
+--- a/src/ui/ui.css
++++ b/src/ui/ui.css
+@@ -22,7 +22,7 @@
+ /* Korean: put native Korean faces ahead of the Japanese rounded fallback, and wrap by word (어절)
+    while still breaking long unbroken strings safely. */
+ :root:lang(ko) {
+-  --lc-font: ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
++  --lc-font: ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans KR Variable', system-ui, sans-serif;
+   word-break: keep-all;
+   overflow-wrap: break-word;
+ }
+diff --git a/tools/build-static.mjs b/tools/build-static.mjs
+new file mode 100644
+index 0000000..2c75668
+--- /dev/null
++++ b/tools/build-static.mjs
+@@ -0,0 +1,39 @@
++import { spawnSync } from 'node:child_process';
++import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { globSync } from 'node:fs';
++import { join } from 'node:path';
++
++const base = '/littlecity.io/';
++const env = { ...process.env, VITE_STATIC_EDITION: '1', VITE_FORUM_URL: '', VITE_DEV_PREVIEW: '', VITE_POSTHOG_KEY: '', VITE_POSTHOG_HOST: '' };
++const run = (...args) => {
++  const { status, error } = spawnSync(process.execPath, args, { stdio: 'inherit', env });
++  if (error || status !== 0) throw error ?? new Error(`${args[0]} failed (${status})`);
++};
++run('node_modules/vite/bin/vite.js', 'build', '--mode', 'static', `--base=${base}`);
++run('tools/seo.mjs', 'dist');
++
++// Self-host the Korean font. Keep each Unicode range separate so the browser only fetches the ones it uses.
++const fontSrc = 'node_modules/@fontsource-variable/noto-sans-kr';
++const fontOut = 'dist/fonts/noto-sans-kr';
++mkdirSync(fontOut, { recursive: true });
++for (const part of ['index.css', 'files', 'LICENSE']) cpSync(join(fontSrc, part), join(fontOut, part), { recursive: true });
++
++// Vite has already rebased the app's assets. The generated About/Almanac paths need the same treatment.
++for (const file of globSync('**/*.html', { cwd: 'dist' })) {
++  const path = join('dist', file);
++  let html = readFileSync(path, 'utf8').replace(/\b(href|src|poster)="\/(?!\/|littlecity\.io\/)/g, `$1="${base}`);
++  if (/<html lang="ko">/.test(html)) html = html.replace('</head>', `<link rel="stylesheet" href="${base}fonts/noto-sans-kr/index.css">\n</head>`);
++  writeFileSync(path, html);
++}
++// Keep the original localized entry path usable without any server rule.
++const ko = 'dist/ko/index.html';
++mkdirSync('dist/ko', { recursive: true });
++writeFileSync(ko, readFileSync('dist/index.html', 'utf8'));
++for (const part of ['about', 'guide']) {
++  const dir = `dist/ko/${part}`;
++  if (!existsSync(dir)) cpSync(`dist/${part}`, dir, { recursive: true });
++}
++// Original domain verification and developer-only assets are not part of this edition.
++for (const file of ['7c1f4e2a9b8d4c6e8a5f3b2d1e0c9a87.txt', 'llms.txt', 'robots.txt', 'whatsnew/fly-post.webp']) rmSync(join('dist', file), { force: true });
++cpSync('LICENSE', 'dist/LICENSE');
++writeFileSync('dist/.nojekyll', '');
+diff --git a/tools/seo/site.ts b/tools/seo/site.ts
+index 498440a..79f6455 100644
+--- a/tools/seo/site.ts
++++ b/tools/seo/site.ts
+@@ -27,7 +27,8 @@ import { collectable } from '@/guide/collection';
+ import { ENTRIES, GROUPS, type GuideEntry, type GuideGroup } from '@/guide/entries';
+ import { currentLang, langPath, LANGS, setLanguage, t, type Lang, type Table } from '@/i18n';
+ 
+-export const ORIGIN = 'https://littlecity.io';
++const STATIC_EDITION = import.meta.env.VITE_STATIC_EDITION === '1';
++export const ORIGIN = STATIC_EDITION ? 'https://sigco3111.github.io/littlecity.io' : 'https://littlecity.io';
+ export const NAME = 'Little City';
+ /** Who made the game: named as its author on every page and in the structured data. */
+ export const CREATOR = 'Derek Yao';
+@@ -101,7 +102,7 @@ const CSS = `
+ *{box-sizing:border-box}
+ html{background:var(--paper)}
+ body{margin:0;color:var(--ink);font:400 17px/1.6 ui-rounded,'SF Pro Rounded','Nunito','Varela Round',system-ui,-apple-system,'Segoe UI',sans-serif}
+-:lang(ko) body{font-family:ui-rounded,'SF Pro Rounded','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
++:lang(ko) body{font-family:ui-rounded,'SF Pro Rounded','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans KR Variable',system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+ a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
+ a:hover{text-decoration-color:var(--accent)}
+ header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+@@ -450,7 +451,7 @@ export function notFoundPage(): SitePage {
+ <p><a href="/guide/">The almanac</a> · <a href="/about/">About the game</a></p>
+ `;
+   const html = page({ title: `Not found | ${NAME}`, description: pitch(), key: '/404.html', body, data: [], single: true }).replace(
+-    '<link rel="canonical" href="https://littlecity.io/404.html">',
++    `<link rel="canonical" href="${ORIGIN}/404.html">`,
+     '<meta name="robots" content="noindex">',
+   );
+   return { file: '404.html', url: null, key: '/404.html', lang: 'en', priority: 0, images: [], html };
+@@ -488,7 +489,7 @@ export function homePage(indexHtml: string): SitePage {
+   let html = indexHtml;
+   const data = [gameData(), siteData()].map((d) => `<script type="application/ld+json">${ld(d)}</script>`).join('\n    ');
+   html = swap(html, /<!-- seo:data[^>]*-->/, `${data}\n    ${alternates('/').replace(/\n/g, '\n    ')}\n    <meta property="og:locale" content="${OG_LOCALE[lang]}" />`);
+-  if (lang !== 'en') {
++  if (lang !== 'en' || STATIC_EDITION) {
+     const content = (attr: string, name: string, value: string): void => {
+       html = swap(html, new RegExp(`(<meta ${attr}="${name}" content=")[^"]*(")`), `$1${esc(value)}$2`);
+     };
+diff --git a/vite.config.ts b/vite.config.ts
+index 19eed44..aee41d9 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -15,9 +15,10 @@ export default defineConfig({
+     rollupOptions: {
+       input: {
+         app: fileURLToPath(new URL('./index.html', import.meta.url)),
+-        gallery: fileURLToPath(new URL('./gallery/index.html', import.meta.url)),
+-        // Moving in from the old address, yaoderek.github.io/littlecity (src/app/move.ts).
+-        move: fileURLToPath(new URL('./move.html', import.meta.url)),
++        ...(process.env.VITE_STATIC_EDITION === '1' ? {} : {
++          gallery: fileURLToPath(new URL('./gallery/index.html', import.meta.url)),
++          move: fileURLToPath(new URL('./move.html', import.meta.url)),
++        }),
+       },
+     },
+   },
